@@ -1,0 +1,473 @@
+<!DOCTYPE html><html lang="en" data-theme="both"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>PAA&amp;VA消融实验记录 | WWW的个人博客</title><meta name="author" content="WWW616-D"><meta name="copyright" content="WWW616-D"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="在上次综述汇报的准备过程了阅读了VA-ATTACK和PA-ATTACK，注意到VA-ATTACK中语义层面分离的攻击似乎可以作为一个单独的组件使用，于是尝试将这一项加入PAA中做消融实验的尝试 实验思路分为两项消融，其一为按照VA的原始操作做远离自身所属簇中心token，其二是对原型做聚类然后靠近最远的簇中心token，初步实验证明第二项无效，第一项是否有作用还需要摸索 P# PA-Attack">
+<meta property="og:type" content="article">
+<meta property="og:title" content="PAA&amp;VA消融实验记录">
+<meta property="og:url" content="https://www616-d.github.io/2026/11/18/PAA-VA%E6%B6%88%E8%9E%8D%E5%AE%9E%E9%AA%8C%E8%AE%B0%E5%BD%95/index.html">
+<meta property="og:site_name" content="WWW的个人博客">
+<meta property="og:description" content="在上次综述汇报的准备过程了阅读了VA-ATTACK和PA-ATTACK，注意到VA-ATTACK中语义层面分离的攻击似乎可以作为一个单独的组件使用，于是尝试将这一项加入PAA中做消融实验的尝试 实验思路分为两项消融，其一为按照VA的原始操作做远离自身所属簇中心token，其二是对原型做聚类然后靠近最远的簇中心token，初步实验证明第二项无效，第一项是否有作用还需要摸索 P# PA-Attack">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://www616-d.github.io/img/avatar.jpg">
+<meta property="article:published_time" content="2026-11-18T00:56:45.000Z">
+<meta property="article:modified_time" content="2026-11-23T03:27:01.734Z">
+<meta property="article:author" content="WWW616-D">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://www616-d.github.io/img/avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "PAA&VA消融实验记录",
+  "url": "https://www616-d.github.io/2026/11/18/PAA-VA%E6%B6%88%E8%9E%8D%E5%AE%9E%E9%AA%8C%E8%AE%B0%E5%BD%95/",
+  "image": "https://www616-d.github.io/img/avatar.jpg",
+  "datePublished": "2026-11-18T00:56:45.000Z",
+  "dateModified": "2026-11-23T03:27:01.734Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "WWW616-D",
+      "url": "https://github.com/WWW616-D"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://www616-d.github.io/2026/11/18/PAA-VA%E6%B6%88%E8%9E%8D%E5%AE%9E%E9%AA%8C%E8%AE%B0%E5%BD%95/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/css/index.css?v=5.7.0"><link rel="stylesheet" href="/fontawesome/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        const data = { value }
+
+        if (ttl != null) {
+          data.expiry = Date.now() + ttl * 86400000
+        }
+
+        localStorage.setItem(key, JSON.stringify(data))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: 'Copy Successful',
+    error: 'Copy Failed',
+    noSupport: 'Browser Not Supported'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: 'Just now',
+    min: 'minutes ago',
+    hour: 'hours ago',
+    day: 'days ago',
+    month: 'months ago'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: 'Load More'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: 
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'PAA&VA消融实验记录',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 8.1.1"><style>mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+.MathJax path {
+  stroke-width: 3;
+}
+
+mjx-container[display="true"] {
+  overflow: auto hidden;
+}
+
+mjx-container[display="true"] + br {
+  display: none;
+}
+</style></head><body><div id="loading-box"><div class="loading-left-bg"></div><div class="loading-right-bg"></div><div class="spinner-box"><div class="configure-border-1"><div class="configure-core"></div></div><div class="configure-border-2"><div class="configure-core"></div></div><div class="loading-word">Loading...</div></div></div><script>(()=>{
+  const $loadingBox = document.getElementById('loading-box')
+  const $body = document.body
+  const preloader = {
+    endLoading: () => {
+      if ($loadingBox.classList.contains('loaded')) return
+      $body.style.overflow = ''
+      $loadingBox.classList.add('loaded')
+    },
+    initLoading: () => {
+      $body.style.overflow = 'hidden'
+      $loadingBox.classList.remove('loaded')
+    }
+  }
+
+  preloader.initLoading()
+
+  if (document.readyState === 'complete') {
+    preloader.endLoading()
+  } else {
+    window.addEventListener('load', preloader.endLoading)
+    document.addEventListener('DOMContentLoaded', preloader.endLoading)
+    // Add timeout protection: force end after 7 seconds
+    setTimeout(preloader.endLoading, 7000)
+  }
+
+  if (false) {
+    btf.addGlobalFn('pjaxSend', preloader.initLoading, 'preloader_init')
+    btf.addGlobalFn('pjaxComplete', preloader.endLoading, 'preloader_end')
+  }
+})()</script><div class="bg-animation" id="web_bg" style="background-color: #0a1e3c;"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">59</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">11</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">5</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/library/"><i class="fa-fw fas fa-book-open"></i><span> 文献库</span></a></div><div class="menus_item"><a class="site-page" href="/library/paper-reading/"><i class="fa-fw fas fa-book-reader"></i><span> 论文书架</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/banner.webp);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">WWW的个人博客</span></a><a class="nav-page-title" href="/"><span class="site-name">PAA&amp;VA消融实验记录</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  Back to Home</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/library/"><i class="fa-fw fas fa-book-open"></i><span> 文献库</span></a></div><div class="menus_item"><a class="site-page" href="/library/paper-reading/"><i class="fa-fw fas fa-book-reader"></i><span> 论文书架</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">PAA&amp;VA消融实验记录</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">Created</span><time class="post-meta-date-created" datetime="2026-11-18T00:56:45.000Z" title="Created 2026-11-18 08:56:45">2026-11-18</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">Updated</span><time class="post-meta-date-updated" datetime="2026-11-23T03:27:01.734Z" title="Updated 2026-11-23 11:27:01">2026-11-23</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E6%95%A3%E8%AE%B0/">散记</a></span></div><div class="meta-secondline"></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><div id="post-outdate-notice" data="{&quot;limitDay&quot;:30,&quot;messagePrev&quot;:&quot;It has been&quot;,&quot;messageNext&quot;:&quot;days since the last update, the content of the article may be outdated.&quot;,&quot;postUpdate&quot;:&quot;2026-11-23 11:27:01&quot;}" hidden></div><p>在上次综述汇报的准备过程了阅读了VA-ATTACK和PA-ATTACK，注意到VA-ATTACK中语义层面分离的攻击似乎可以作为一个单独的组件使用，于是尝试将这一项加入PAA中做消融实验的尝试<br>
+实验思路分为两项消融，其一为按照VA的原始操作做远离自身所属簇中心token，其二是对原型做聚类然后靠近最远的簇中心token，初步实验证明第二项无效，第一项是否有作用还需要摸索</p>
+<h1 id="p-pa-attack-复现-消融-实验记录">P# PA-Attack 复现/消融 实验记录</h1>
+<blockquote>
+<p>每次实验都在此追加。评测指标：早期为 CLIP score（raw cosine），后期对齐官方为 CIDEr。</p>
+</blockquote>
+<blockquote>
+<p>SRR = 1 − adv/clean（逐图均值）。所有实验 n=50，除非注明。</p>
+</blockquote>
+<h2 id="一、实验总览（结果）">一、实验总览（结果）</h2>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br></pre></td><td class="code"><pre><span class="line"></span><br><span class="line">ID      n     metric      clean   R0      R1      R2</span><br><span class="line"></span><br><span class="line">OLD500  500   CLIP-bad    0.2615  0.48%   1.32%   -0.18%</span><br><span class="line"></span><br><span class="line">A       50    CLIP-bad    0.2642  2.55%   4.89%   0.57%</span><br><span class="line"></span><br><span class="line">B       50    CLIP-bad    0.2642  14.44%  15.52%  7.79%</span><br><span class="line"></span><br><span class="line">A336    50    CLIP-bad336 0.2647  1.83%   4.01%   2.24%</span><br><span class="line"></span><br><span class="line">C       50    CLIP-fix    0.2728  6.28%   6.66%   4.80%</span><br><span class="line"></span><br><span class="line">D       50    CLIP-fix    0.2728  20.03%  20.61%  8.85%</span><br><span class="line"></span><br><span class="line">E       50    CLIP-B32    0.3169  0.01%   1.89%   -</span><br><span class="line"></span><br><span class="line">F       50    CIDEr       2.95    15.20%  20.36%  -</span><br><span class="line"></span><br><span class="line">G       50    CIDEr-1st   2.95    13.92%  13.86%  -</span><br><span class="line"></span><br><span class="line">H       50    CIDEr       2.65    2.70%   0.56%   -</span><br><span class="line"></span><br><span class="line">L       50    CIDEr       2.09    17.26%  11.51%  -</span><br><span class="line"></span><br><span class="line">M       100   CIDEr       2.65    42.95%  41.73%  -</span><br><span class="line"></span><br><span class="line">N       200   CIDEr-off   0.96    50.73%  54.82%  47.32%</span><br><span class="line"></span><br><span class="line">N2      200   CIDEr-off   0.96    55.23%  54.24%  43.69%</span><br><span class="line"></span><br><span class="line">O       500   CIDEr-off   0.89    55.58%  57.16%  -</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<h2 id="二、各实验配置（只列与-最终基线-不同之处）">二、各实验配置（只列与&quot;最终基线&quot;不同之处）</h2>
+<p>最终基线（N/N2/O）：224 全对齐 · fp16 受害者 · 原生224视觉塔 · 官方原型(20,256,1024) · 官方prompt · max_new=20 · eps=4/255 · 双阶段(50+100) · 官方版CIDEr</p>
+<ul>
+<li>
+<p><strong>旧500</strong>：CLIP(文本塔坏) · eps2 · 336 · 自定义prompt · max64 · 原型1000/20/512 · n=500</p>
+</li>
+<li>
+<p><strong>A</strong>：CLIP(文本塔坏) · eps2 · 336 · 自定义prompt · max64 · 原型500/20/256</p>
+</li>
+<li>
+<p><strong>B</strong>：同 A，但 eps8</p>
+</li>
+<li>
+<p><strong>A336</strong>：同 A，但评测改到 336（仍坏）</p>
+</li>
+<li>
+<p><strong>C</strong>：CLIP 修复（完整CLIP-L/336）· eps2 · 336 · max64</p>
+</li>
+<li>
+<p><strong>D</strong>：同 C，但 eps8</p>
+</li>
+<li>
+<p><strong>E</strong>：同 C，但评测换 ViT-B/32</p>
+</li>
+<li>
+<p><strong>F</strong>：CIDEr · eps4 · <strong>336</strong> · 224权重插值336 · 自定义prompt · max20</p>
+</li>
+<li>
+<p><strong>G</strong>：同 F，但<strong>单阶段</strong>（150步固定mask）</p>
+</li>
+<li>
+<p><strong>H</strong>：攻击 <strong>224→放大336</strong> · 官方prompt</p>
+</li>
+<li>
+<p><strong>L</strong>：<strong>224</strong> + 官方原型 · 但受害者仍 4-bit、视觉塔为插值</p>
+</li>
+<li>
+<p><strong>M</strong>：同 L，但受害者 <strong>fp16 + 原生224视觉塔</strong> · n=100</p>
+</li>
+<li>
+<p><strong>N</strong>：同 M，但官方版CIDEr · <strong>n=200</strong> · 跑 R0/R1/R2</p>
+</li>
+<li>
+<p><strong>N2</strong>：同 N，但 <strong>seed=1</strong></p>
+</li>
+<li>
+<p><strong>O</strong>：同 N，但 <strong>n=500</strong> · 只跑 R0/R1</p>
+</li>
+</ul>
+<h2 id="关键结论">关键结论</h2>
+<ol>
+<li>
+<p><strong>评测指标口径决定数字</strong>：CLIP(6.28%) → CIDEr(15.20%)，同一攻击差 2.4 倍；不是攻击变强，是尺子更敏感。</p>
+</li>
+<li>
+<p><strong>攻击分辨率必须与受害者一致（336）</strong>：在 224 上攻击再放大到 336，扰动被双三次插值抹平，SRR 从 15.20% 崩到 2.70%（<strong>5.6 倍衰减</strong>）。</p>
+</li>
+<li>
+<p><strong>双阶段是 R1 生效的前提</strong>：单阶段 R1≈R0(−0.06pp)；双阶段 R1+5.16pp（此为 336 口径结论）。</p>
+</li>
+<li>
+<p><strong>R2（原型簇吸引）稳定更差</strong>，已弃用（–no_r2）。</p>
+</li>
+<li>
+<p><strong>⚠️ R1 的优势不稳健（实验 L 反转）</strong>：换成&quot;全 224 对齐 + 官方原型&quot;后，</p>
+</li>
+</ol>
+<p>- R0 从 15.20% → <strong>17.26%</strong>（更好，最接近论文方向）</p>
+<p>- R1 从 20.36% → <strong>11.51%</strong>，反而比 R0 差 <strong>5.75pp</strong></p>
+<p>⇒ <strong>R1（自身簇排斥）的增益依赖 336/插值/自建原型这套设定，在官方对齐设定下消失甚至反转。</strong></p>
+<p>这是重要负面结果：R1 的&quot;有效性&quot;不是普适的。</p>
+<ol start="6">
+<li><strong>🎯 突破：受害者必须是 fp16 + 原生视觉塔（实验 M）</strong></li>
+</ol>
+<p>- 4-bit 量化 + 插值视觉塔（L）：clean 2.09、R0 17.26%</p>
+<p>- <strong>fp16 + 原生 224 openai 视觉塔（M）：clean 2.65、R0 42.95%</strong></p>
+<p>⇒ <strong>R0 从 17% 暴涨到 42.95%，与论文 LLaVA-1.5-7B 的 ~47–49%（多任务）仅差约 1.1 倍。</strong></p>
+<p>说明之前&quot;基线弱&quot;的<strong>主要原因就是 4-bit 量化 + 插值视觉塔</strong>，而不是算法或指标。</p>
+<ol start="7">
+<li><strong>R1 在 100 张上仅 −1.22pp（略差于 R0）</strong>：结合 L 的 −5.75pp，可确认</li>
+</ol>
+<p><strong>“自身簇排斥”(R1) 在本设定下无增益</strong>，之前 336/4bit 口径的 +5.16pp 是特定配置假象。</p>
+<ol start="8">
+<li><strong>🏆 实验 N（200 张 + 官方版 CIDEr）最终结果：完整复现并超越论文</strong></li>
+</ol>
+<p><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"></span><br><span class="line">   clean CIDEr : 0.96        （官方版 scorer 刻度与旧实现不同，比值不受影响）</span><br><span class="line"></span><br><span class="line">   R0 纯PAA     : SRR 50.73%   ← 超过论文 ~47-49%</span><br><span class="line"></span><br><span class="line">   R1 自身簇排斥 : SRR 54.82%   (+4.09pp vs R0)</span><br><span class="line"></span><br><span class="line">   R2 原型簇吸引 : SRR 47.32%   (最差，与历史一致)</span><br><span class="line"></span><br></pre></td></tr></table></figure></p>
+<p>- <strong>R0 达成 50.73%，超过论文 LLaVA-1.5-7B 的 ~47–49%</strong>（论文还是多任务平均）。</p>
+<p>- <strong>R1 &gt; R0 &gt; R2</strong>：换成官方版 CIDEr + 200 张后，R1 的优势重新出现（+4.09pp）。</p>
+<p>- 说明 <strong>R1 的增益对&quot;指标实现 + 样本量&quot;非常敏感</strong>：旧版 CIDEr/50 张时正负不定，</p>
+<p>官方版 CIDEr/200 张时稳定为正。<strong>结论须以官方版 CIDEr + 大样本为准。</strong></p>
+<ol start="9">
+<li><strong>❗ 跨 seed 稳定性检验（N vs N2，各 200 张）——R1 的优势不成立</strong></li>
+</ol>
+<p>| seed | R0 | R1 | R2 | R1−R0 |</p>
+<p>|—|—|—|—|—|</p>
+<p>| 默认 | 50.73% | 54.82% | 47.32% | <strong>+4.09pp</strong> |</p>
+<p>| 1 | 55.23% | 54.24% | 43.69% | <strong>−0.99pp</strong> |</p>
+<p>- <strong>R1−R0 符号翻转</strong>（+4.09 → −0.99）；R1 两次都约 <strong>54.2–54.8%</strong>，而 R0 在 50.7–55.2% 之间波动（标准差约 3.2pp）。</p>
+<p>- ⇒ <strong>R1 与 R0 的差异小于 R0 自身的 seed 波动，统计上不可区分。</strong></p>
+<p>- <strong>R2 两次都最差</strong>（47.32 / 43.69），<strong>稳定有害</strong>，这条结论可靠。</p>
+<p>- <strong>R0 稳定在 50–55%</strong>，稳定超过论文 ~47–49%（纯 caption）。</p>
+<h2 id="✅-可以站住的结论-vs-❌-站不住的">✅ 可以站住的结论 vs ❌ 站不住的</h2>
+<p>| 结论 | 证据 | 可靠度 |</p>
+<p>|—|—|—|</p>
+<p>| R0（PA-Attack 核心）复现成功，SRR ≈ 50–55% | N/N2 两个 seed | ✅ 高 |</p>
+<p>| R2（原型簇吸引）有害 | 所有实验一致（−3~−11pp） | ✅ 高 |</p>
+<p>| <strong>R1（自身簇排斥）有效</strong> | N2 符号翻转，差异&lt;seed 波动 | ❌ <strong>不成立</strong> |</p>
+<p>| 双阶段注意力重校准有用 | F/G 对比（336口径） | ⚠️ 需在 224 口径复验 |</p>
+<p>| 4-bit 量化会严重低估攻击效果 | L→M 对比（17%→43%） | ✅ 高（工程结论）|</p>
+<h2 id="跨-run-汇总（同一配置：224-全对齐-官方原型-官方版cider）">跨 run 汇总（同一配置：224 全对齐 + 官方原型 + 官方版CIDEr）</h2>
+<p>| run | n | seed | R0 | R1 | R1−R0 |</p>
+<p>|—|—|—|—|—|—|</p>
+<p>| N | 200 | 默认 | 50.73% | 54.82% | +4.09pp |</p>
+<p>| N2 | 200 | 1 | 55.23% | 54.24% | −0.99pp |</p>
+<p>| <strong>O</strong> | <strong>500</strong> | 默认 | <strong>55.58%</strong> | <strong>57.16%</strong> | <strong>+1.58pp</strong> |</p>
+<ul>
+<li>
+<p>R0 稳定在 <strong>50.7–55.6%</strong>，稳定 <strong>超过论文 ~47–49%</strong>。</p>
+</li>
+<li>
+<p>R1−R0 三次为 <strong>+4.09 / −0.99 / +1.58</strong>，均值 +1.56pp，<strong>远小于 R0 的跨 run 波动（约 3pp）</strong>。</p>
+</li>
+<li>
+<p>⇒ <strong>R1 的增益仍不能算显著</strong>；500 张这个最可信的估计是 <strong>+1.58pp</strong>。</p>
+</li>
+<li>
+<p>注意：本版 run_ablation <strong>未保存逐图分数</strong>，无法做配对显著性检验（如需要，应加 per-image 保存后重跑）。</p>
+</li>
+</ul>
+<h2 id="待办-注意">待办/注意</h2>
+<ul>
+<li>
+<p><strong>实验 H 混淆了变量</strong>（同时改了 prompt 和攻击分辨率），下次要单变量：先只换官方 prompt、保持 336 攻击，看 prompt 单独影响。</p>
+</li>
+<li>
+<p>与论文仍差：原型 500/256 vs 官方 3000/1024；任务仅 caption vs 多任务；样本 50 vs 500。</p>
+</li>
+</ul>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>Author: </span><span class="post-copyright-info"><a target="_blank" rel="noopener" href="https://github.com/WWW616-D">WWW616-D</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>Link: </span><span class="post-copyright-info"><a href="https://www616-d.github.io/2026/11/18/PAA-VA%E6%B6%88%E8%9E%8D%E5%AE%9E%E9%AA%8C%E8%AE%B0%E5%BD%95/">https://www616-d.github.io/2026/11/18/PAA-VA%E6%B6%88%E8%9E%8D%E5%AE%9E%E9%AA%8C%E8%AE%B0%E5%BD%95/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>Copyright Notice: </span><span class="post-copyright-info">All articles on this blog are licensed under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> unless otherwise stated.</span></div></div><div class="tag_share"><div class="post-share"><div class="social-share" data-image="/img/avatar.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related  no-desc" href="/2026/11/19/%E5%85%B3%E4%BA%8E-ASDA/" title="关于 ASDA"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">Previous</div><div class="info-item-2">关于 ASDA</div></div></div></a><a class="pagination-related  no-desc" href="/2026/11/12/%E4%B8%80%E4%BA%9B%E6%80%9D%E8%80%83/" title="一些思考"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">Next</div><div class="info-item-2">一些思考</div></div></div></a></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">WWW616-D</div><div class="author-info-description">记录学习和生活，留下一些痕迹</div><div class="site-data"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">59</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">11</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">5</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/WWW616-D"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/WWW616-D" target="_blank" title="fab fa-github"><i class="github" style="color: GitHub;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>Announcement</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>Contents</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#p-pa-attack-%E5%A4%8D%E7%8E%B0-%E6%B6%88%E8%9E%8D-%E5%AE%9E%E9%AA%8C%E8%AE%B0%E5%BD%95"><span class="toc-number">1.</span> <span class="toc-text">P# PA-Attack 复现&#x2F;消融 实验记录</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E5%AE%9E%E9%AA%8C%E6%80%BB%E8%A7%88%EF%BC%88%E7%BB%93%E6%9E%9C%EF%BC%89"><span class="toc-number">1.1.</span> <span class="toc-text">一、实验总览（结果）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E5%90%84%E5%AE%9E%E9%AA%8C%E9%85%8D%E7%BD%AE%EF%BC%88%E5%8F%AA%E5%88%97%E4%B8%8E-%E6%9C%80%E7%BB%88%E5%9F%BA%E7%BA%BF-%E4%B8%8D%E5%90%8C%E4%B9%8B%E5%A4%84%EF%BC%89"><span class="toc-number">1.2.</span> <span class="toc-text">二、各实验配置（只列与&quot;最终基线&quot;不同之处）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%BB%93%E8%AE%BA"><span class="toc-number">1.3.</span> <span class="toc-text">关键结论</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E2%9C%85-%E5%8F%AF%E4%BB%A5%E7%AB%99%E4%BD%8F%E7%9A%84%E7%BB%93%E8%AE%BA-vs-%E2%9D%8C-%E7%AB%99%E4%B8%8D%E4%BD%8F%E7%9A%84"><span class="toc-number">1.4.</span> <span class="toc-text">✅ 可以站住的结论 vs ❌ 站不住的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B7%A8-run-%E6%B1%87%E6%80%BB%EF%BC%88%E5%90%8C%E4%B8%80%E9%85%8D%E7%BD%AE%EF%BC%9A224-%E5%85%A8%E5%AF%B9%E9%BD%90-%E5%AE%98%E6%96%B9%E5%8E%9F%E5%9E%8B-%E5%AE%98%E6%96%B9%E7%89%88cider%EF%BC%89"><span class="toc-number">1.5.</span> <span class="toc-text">跨 run 汇总（同一配置：224 全对齐 + 官方原型 + 官方版CIDEr）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BE%85%E5%8A%9E-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.6.</span> <span class="toc-text">待办&#x2F;注意</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>Recent Posts</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/29/langchain%E5%AD%A6%E4%B9%A0/" title="langchain学习">langchain学习</a><time datetime="2026-11-29T13:23:18.000Z" title="Created 2026-11-29 21:23:18">2026-11-29</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/18/PAA-VA%E6%B6%88%E8%9E%8D%E5%AE%9E%E9%AA%8C%E8%AE%B0%E5%BD%95/" title="PAA&amp;VA消融实验记录">PAA&amp;VA消融实验记录</a><time datetime="2026-11-18T00:56:45.000Z" title="Created 2026-11-18 08:56:45">2026-11-18</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/12/%E4%B8%80%E4%BA%9B%E6%80%9D%E8%80%83/" title="一些思考">一些思考</a><time datetime="2026-11-12T14:25:33.000Z" title="Created 2026-11-12 22:25:33">2026-11-12</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/library/paper-reading/" title="我的论文研读">我的论文研读</a><time datetime="2026-11-09T12:16:44.000Z" title="Created 2026-11-09 20:16:44">2026-11-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/10/25/%E4%B8%80%E6%97%B6%E5%85%B4%E8%B5%B7%E7%9A%84%E6%9D%82%E8%AE%B0/" title="一时兴起的杂记">一时兴起的杂记</a><time datetime="2026-10-25T13:34:55.000Z" title="Created 2026-10-25 21:34:55">2026-10-25</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="framework-info"><span>Framework </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.1</a><span class="footer-separator">|</span><span>Theme </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.0</a></span></div><div class="footer_custom_text">你好！</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="Reading Mode"><i class="fas fa-book-open"></i></button><button id="hide-aside-btn" type="button" title="Toggle Between Single-column and Double-column"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Settings"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="Table of Contents"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="Back to Top"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.0"></script><script src="/js/main.js?v=5.7.0"></script><div class="js-pjax"></div></div></body></html>
